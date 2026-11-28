@@ -4,6 +4,18 @@
 > 完全继承原有业务规则(升职/降职/踢出的阈值、命令格式、通知文案、报告风格),逐项对照见 `docs/业务规则继承清单.md`。
 > 原有"人工复制名单 / 点击复制按钮 / 手动搬运文件"的环节全部由脚本自动完成。
 
+## LTS 分支说明（`legacy-lts`）
+
+本分支是远古版的**长期维护（LTS）线**，与主线 `main` 的功能开发分离：
+
+- **接受**：阻断缺陷修复、客户端/服务器兼容性更新、安全修复
+- **不接受**：新功能、重构、依赖大版本跳跃
+- **基线**：`legacy-source-v1-hotfix`（2026-11-29，兼容 1.21.11 / neoforge 与旧版客户端）
+- **发布口径**：每次 hotfix 打 tag `legacy-lts-v1.0.x`，附 Release asset（源码 zip + `SHA256SUMS.txt`）
+- **回归**：`python -m unittest discover -s tests -v`（`tests/test_parsers_compat.py` 使用**合成样本**，
+  覆盖「带 `§x` 颜色码 / 无颜色码 / UTF-8 / GBK」四类输入；真实日志含玩家名，不入库）
+- **不入库**：`reports/`、`config.json`、`*.log`、`*.bak-*`、`__pycache__/`（已写入 `.gitignore`）
+
 ## 一、与原脚本的对比
 
 | 环节 | 原脚本 | 本版本 |
