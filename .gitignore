@@ -1,0 +1,8 @@
+# 运行时产物与本地私有文件，不入库
+reports/
+config.json
+*.log
+*.bak-*
+__pycache__/
+*.pyc
+.codegraph/
