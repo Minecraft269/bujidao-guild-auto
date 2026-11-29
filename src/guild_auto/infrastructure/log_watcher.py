@@ -780,13 +780,31 @@ class LogWatcher:
 # ---------------------------------------------------------------------------
 # 消息首行模式: [148月2026 21:23:46.135] [Render thread/INFO] [模块/]: 内容
 _MSG_HEAD_RE = re.compile(r"^\[\d+[^\]]*\]\s*\[[^\]]+\]")
+# Minecraft 颜色/格式码:"§" + 至多单个字符(§a 绿、§l 粗体、§r 重置 …)。
+# 新版客户端(1.21.11/neoforge)的面板分隔线带颜色码:
+#   §a§l--------------------§2§l公会§a§l---------------------
+# 不剥离的话"去掉『公会』后全为 '-'"永远为假 → 所有 /guild list 与
+# /guild member 响应块提取不到 → 查询超时 → 全流程不可用(P0-15)。
+# .? 而非 .:消息正文本身以孤立 '§' 结尾(服务端截断/异常着色)时也要吃掉,
+# 否则块尾永远闭不上。
+_COLOR_CODE_RE = re.compile(r"§.?")
+
+
+def strip_color_codes(text):
+    """剥离 Minecraft 颜色/格式码(§ + 至多单字符)。
+
+    无颜色码的旧日志是 no-op(返回等值字符串),不改变任何既有匹配结果。
+    """
+    return _COLOR_CODE_RE.sub("", text)
+
+
 # 块起始线: "--------------------公会---------------------"(可能带 " [C]")
 # 块结尾线: "--------------------------------------------" (可能带 " [C]")
 
 
 def is_block_start_line(line):
     """起始分隔线:去掉 '公会'(及尾部 [C])后全为 '-'。"""
-    s = line.strip()
+    s = strip_color_codes(line).strip()
     if s.endswith("[C]"):
         s = s[:-3].strip()
     return "公会" in s and set(s.replace("公会", "").replace(" ", "")) == {"-"}
@@ -794,7 +812,7 @@ def is_block_start_line(line):
 
 def is_block_end_line(line):
     """结束分隔线:全为 '-' 且不含 '公会'(兼容尾部 ' [C]' 标记)。"""
-    s = line.strip()
+    s = strip_color_codes(line).strip()
     if s.endswith("[C]"):
         s = s[:-3].strip()
     return s and set(s) == {"-"} and len(s) >= 20
@@ -816,7 +834,7 @@ def extract_chat_block(msg_lines):
     """从一条消息的物理行中提取公会面板块。
 
     规则:[CHAT] 之后的内容,若首行是块起始线,收集到块结尾线为止。
-    返回块内容行列表(不含首尾分隔线);不匹配返回 None。
+    返回块内容行列表(不含首尾分隔线;正文已剥离 § 颜色码),不匹配返回 None。
 
     注意:网易版日志中面板整体是【一条物理行】,内部换行以字面 "\\n"(反斜杠+n)
     写入(实测 184 人面板为单行 2233 字符);标准 Java 版为物理多行。两种都兼容:
@@ -838,7 +856,10 @@ def extract_chat_block(msg_lines):
     for l in lines[1:]:
         if is_block_end_line(l):
             return block
-        block.append(l)
+        # 返回的块是**语义正文**:颜色码只影响展示,统一在出口剥掉。
+        # 否则消费方(如 action_executor._find_success 的精确子串匹配)会被
+        # 内联颜色码打断 —— 成功回显判失败会重发升/降职等破坏性命令(P0-15)。
+        block.append(strip_color_codes(l))
     return None  # 消息内未出现结尾线(异常/被截断)
 
 
