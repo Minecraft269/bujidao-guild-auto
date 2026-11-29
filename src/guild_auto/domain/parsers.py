@@ -50,6 +50,7 @@ UI 显示而非注入,由 is_masked_name 单独放行 —— 否则"中等活跃
 import re
 
 from guild_auto.infrastructure import logger
+from guild_auto.infrastructure.log_watcher import strip_color_codes
 
 # ---------------------------------------------------------------------------
 # 常量
@@ -107,12 +108,16 @@ def _snip(value, limit=_SNIP_MAX):
 # 基础工具
 # ---------------------------------------------------------------------------
 def _strip_all(line):
-    """strip + 剥离网易版聊天消息尾部的"点击复制"标记。
+    """strip + 剥离 Minecraft 颜色码 + 剥离网易版聊天消息尾部的"点击复制"标记。
+
+    颜色码(`§` + 单字符)先剥:新版客户端(1.21.11/neoforge)的面板行带
+    `§a§l`/`§2§l` 之类前缀,不剥的话分组标题/成员总数/周贡献行全部匹配失败
+    (P0-15)。无颜色码的旧日志是 no-op。
 
     标记有两种写法(" [C]" 带空格 / "[C]" 不带空格),客户端该功能有人开有人关,
     两种都必须能剥,否则 "[C]" 会被当成正文内容送进命令或报告。
     """
-    s = str(line).strip()
+    s = strip_color_codes(str(line)).strip()
     if s.endswith(" [C]"):
         s = s[:-4]
     elif s.endswith("[C]"):
