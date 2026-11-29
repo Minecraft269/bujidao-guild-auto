@@ -144,7 +144,7 @@ class TestStripColorCodes(unittest.TestCase):
             self.assertEqual(strip_color_codes(s), s)
 
     def test_strips_truncated_trailing_section_sign(self):
-        """写入被截断在 '§' 处时,孤立 § 也要吃掉,否则块尾永远闭不上。"""
+        """消息正文以孤立 '§' 结尾时也要吃掉,否则块尾永远闭不上。"""
         self.assertEqual(strip_color_codes("------§"), "------")
 
 
@@ -161,6 +161,7 @@ class TestBlockPredicatesBothFormats(unittest.TestCase):
         self.assertTrue(is_block_end_line("§a§l" + "-" * 20))
         self.assertTrue(is_block_end_line("§a§l" + "-" * 44 + "[C]"), "[C] 不带空格也要剥")
         self.assertTrue(is_block_end_line("§a§l" + "-" * 44 + " [C]§r"), "颜色码在 [C] 之后")
+        self.assertTrue(is_block_end_line("§a§l" + "-" * 44 + "§"), "孤立行尾 § 不应阻止块尾识别")
         self.assertFalse(is_block_end_line("§a§l" + "-" * 19), "短于 20 个 - 仍不算块尾")
 
     def test_start_line_plain_unchanged(self):
