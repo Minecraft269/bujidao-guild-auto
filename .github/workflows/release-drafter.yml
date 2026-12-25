@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@v8
         with:
           config-name: release-drafter.yml
           # PR 事件下 github.ref 是 refs/pull/N/merge（临时合并提交），v7 会强制 dry-run
